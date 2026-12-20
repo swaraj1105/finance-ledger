@@ -100,7 +100,7 @@ export async function seedDemoDataForUser(userId: string): Promise<void> {
       accountId: input.accountId,
       externalId: input.key,
       amountMinor: input.amountMinor,
-      currency: "USD",
+      currency: "INR",
       authorizedDate: input.date,
       postedDate: input.status === "pending" ? null : input.date,
       rawMerchantName: input.merchant,
@@ -330,7 +330,7 @@ export async function seedDemoDataForUser(userId: string): Promise<void> {
           type: "checking",
           currentBalanceMinor: 284350n,
           availableBalanceMinor: 284350n,
-          currency: "USD",
+          currency: "INR",
         },
         {
           id: savingsId,
@@ -340,7 +340,7 @@ export async function seedDemoDataForUser(userId: string): Promise<void> {
           type: "savings",
           currentBalanceMinor: 1250000n,
           availableBalanceMinor: 1250000n,
-          currency: "USD",
+          currency: "INR",
         },
         {
           id: creditId,
@@ -350,7 +350,7 @@ export async function seedDemoDataForUser(userId: string): Promise<void> {
           type: "credit",
           currentBalanceMinor: -74250n,
           availableBalanceMinor: 4925750n,
-          currency: "USD",
+          currency: "INR",
         },
       ])
       .onConflictDoNothing(),

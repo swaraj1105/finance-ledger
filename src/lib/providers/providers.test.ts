@@ -40,6 +40,16 @@ describe("Plaid transaction mapping", () => {
     ).toBe(250n);
   });
 
+  it("defaults transactions with missing currency codes to INR", () => {
+    const transaction = mapPlaidTransaction(
+      plaidTransaction({
+        iso_currency_code: null,
+        unofficial_currency_code: null,
+      }),
+    );
+    expect(transaction.currency).toBe("INR");
+  });
+
   it("reconciles posted transactions through pending_transaction_id", () => {
     const pending = mapPlaidTransaction(
       plaidTransaction({

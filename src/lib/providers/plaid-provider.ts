@@ -62,7 +62,7 @@ export function mapPlaidTransaction(
     currency:
       transaction.iso_currency_code ??
       transaction.unofficial_currency_code ??
-      "USD",
+      "INR",
     authorizedDate: transaction.authorized_date,
     postedDate: transaction.pending ? null : transaction.date,
     merchantName: transaction.merchant_name ?? transaction.name,
@@ -163,7 +163,7 @@ export const plaidBankSyncProvider: BankSyncProvider = {
             currency:
               account.balances.iso_currency_code ??
               account.balances.unofficial_currency_code ??
-              "USD",
+              "INR",
           })
           .onConflictDoUpdate({
             target: financialAccounts.id,
