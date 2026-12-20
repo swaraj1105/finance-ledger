@@ -88,6 +88,7 @@ export function AppShell({
   const pathname = usePathname();
   const paletteInput = useRef<HTMLInputElement>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
   const [activeCommand, setActiveCommand] = useState(0);
@@ -101,7 +102,7 @@ export function AppShell({
       syncAccounts: async () => {
         if (!plaidConfigured) {
           setFeedback(
-            "Plaid is not configured. Set PLAID_CLIENT_ID and PLAID_SECRET to sync bank accounts.",
+            "Bank sync is temporarily unavailable. You can still import transactions by CSV.",
           );
           return;
         }
@@ -150,7 +151,7 @@ export function AppShell({
       connectBank: async () => {
         if (!plaidConfigured) {
           setFeedback(
-            "Plaid is not configured. Set PLAID_CLIENT_ID and PLAID_SECRET to connect a bank.",
+            "Bank linking is temporarily unavailable. You can still import transactions by CSV.",
           );
           return;
         }
@@ -324,6 +325,51 @@ export function AppShell({
           src="https://cdn.plaid.com/link/v2/stable/link-initialize.js"
           strategy="lazyOnload"
         />
+      ) : null}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-hairline bg-surface px-4 md:hidden">
+        <Link className="flex items-center gap-2 text-sm font-semibold tracking-[-0.02em]" href="/">
+          <span className="flex size-7 items-center justify-center rounded-md bg-accent text-xs text-surface">L</span>
+          Ledger
+        </Link>
+        <button
+          aria-expanded={mobileNavOpen}
+          aria-label={mobileNavOpen ? "Close navigation" : "Open navigation"}
+          className="rounded-md border border-hairline px-3 py-1.5 text-xs text-secondary hover:bg-subtle"
+          onClick={() => setMobileNavOpen((open) => !open)}
+          type="button"
+        >
+          {mobileNavOpen ? "Close" : "Menu"}
+        </button>
+      </header>
+      {mobileNavOpen ? (
+        <div className="border-b border-hairline bg-surface px-4 py-3 md:hidden">
+          <nav aria-label="Mobile navigation" className="space-y-1">
+            {navigation.map((item) => {
+              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              return (
+                <Link
+                  aria-current={active ? "page" : undefined}
+                  className={`block rounded-md px-3 py-2.5 text-sm ${active ? "bg-subtle font-medium text-primary" : "text-secondary hover:bg-subtle"}`}
+                  href={item.href}
+                  key={item.href}
+                  onClick={() => setMobileNavOpen(false)}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-hairline pt-3">
+            <button className="h-9 rounded-md border border-hairline text-xs text-secondary hover:bg-subtle disabled:opacity-60" disabled={isWorking} onClick={() => void actions.syncAccounts()} type="button">Sync</button>
+            <button className="h-9 rounded-md border border-hairline text-xs text-secondary hover:bg-subtle" onClick={actions.openImport} type="button">Import CSV</button>
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-3 border-t border-hairline pt-3">
+            <button aria-label="Toggle light or dark theme" className="text-xs text-secondary hover:text-primary" onClick={toggleTheme} type="button">Theme</button>
+            <Link className="text-xs text-secondary hover:text-primary" href="/settings" onClick={() => setMobileNavOpen(false)}>Settings</Link>
+            <button className="text-xs text-secondary hover:text-primary" onClick={() => void signOut()} type="button">Sign out</button>
+          </div>
+          {feedback ? <p aria-live="polite" className="mt-3 text-xs leading-5 text-secondary" role="status">{feedback}</p> : null}
+        </div>
       ) : null}
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-[220px] flex-col border-r border-hairline bg-surface md:flex">
         <div className="flex h-14 items-center border-b border-hairline px-5">

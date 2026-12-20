@@ -267,7 +267,7 @@ export function AccountsView({
         </div>
         {!plaidConfigured ? (
           <p className="border-b border-hairline bg-subtle px-4 py-3 text-xs text-secondary">
-            Plaid sandbox keys are not configured. Bank linking and sync are unavailable; CSV import remains available.
+            Bank linking is temporarily unavailable. You can still import transactions by CSV.
           </p>
         ) : null}
         {connections.length === 0 ? (

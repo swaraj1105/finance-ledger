@@ -20,7 +20,7 @@ export function ForgotPasswordForm({
     setErrorMessage("");
     if (!emailConfigured) {
       setErrorMessage(
-        "Password reset email is not configured. Set RESEND_API_KEY and EMAIL_FROM.",
+        "Password reset is temporarily unavailable. Please contact support for help signing in.",
       );
       return;
     }
@@ -63,7 +63,7 @@ export function ForgotPasswordForm({
           </label>
           {!emailConfigured ? (
             <p className="rounded-md border border-warning bg-warning-soft px-3 py-2 text-xs text-warning">
-              Password reset email is not configured. Set RESEND_API_KEY and EMAIL_FROM.
+              Password reset is temporarily unavailable. Please contact support for help signing in.
             </p>
           ) : null}
           {errorMessage ? <p aria-live="polite" className="text-sm text-negative" role="alert">{errorMessage}</p> : null}

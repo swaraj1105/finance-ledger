@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { MerchantMonogram } from "@/components/ui/MerchantMonogram";
 import { Money } from "@/components/ui/Money";
+import { formatMinor } from "@/lib/finance/money";
 
 export interface TransactionSplitRow {
   id: string;
@@ -569,7 +570,7 @@ function TransactionDrawer({
               <select className="h-9 w-full rounded-md border border-hairline bg-canvas px-2 text-sm text-primary" onChange={(event) => setDraft({ ...draft, refundOfTransactionId: event.target.value })} value={draft.refundOfTransactionId}>
                 <option value="">Not a refund</option>
                 {refundOptions.filter((row) => row.id !== transaction.id && row.amountMinor !== "0").map((row) => (
-                  <option key={row.id} value={row.id}>{row.merchant} · {row.date || "—"} · {row.amountMinor} minor units ({row.currency})</option>
+                  <option key={row.id} value={row.id}>{row.merchant} · {row.date || "—"} · {formatMinor(BigInt(row.amountMinor), row.currency)}</option>
                 ))}
               </select>
             </label>
@@ -624,7 +625,7 @@ function SplitEditor({
     <section className="space-y-3 border-t border-hairline pt-5">
       <div>
         <h3 className="text-sm font-semibold tracking-[-0.02em]">Split editor</h3>
-        <p className="mt-1 text-xs text-secondary">Each amount is in minor units. Remaining: <span className="font-medium tabular-nums lining-nums">{remaining.toString()}</span></p>
+        <p className="mt-1 text-xs text-secondary">Enter split amounts in paise/cents. Remaining: <span className="font-medium tabular-nums lining-nums">{formatMinor(remaining, transaction.currency)}</span></p>
       </div>
       {parts.map((part, index) => (
         <div className="grid grid-cols-[1fr_110px_auto] gap-2" key={`${transaction.id}-split-${index}`}>
@@ -632,7 +633,7 @@ function SplitEditor({
             <option value="">Uncategorized</option>
             {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
           </select>
-          <input aria-label={`Split ${index + 1} amount in minor units`} className="h-9 w-full rounded-md border border-hairline bg-canvas px-2 text-right text-xs tabular-nums lining-nums" inputMode="numeric" onChange={(event) => setParts(parts.map((current, position) => position === index ? { ...current, amountMinor: event.target.value } : current))} placeholder="Minor units" value={part.amountMinor} />
+          <input aria-label={`Split ${index + 1} amount in paise or cents`} className="h-9 w-full rounded-md border border-hairline bg-canvas px-2 text-right text-xs tabular-nums lining-nums" inputMode="numeric" onChange={(event) => setParts(parts.map((current, position) => position === index ? { ...current, amountMinor: event.target.value } : current))} placeholder="Amount in paise/cents" value={part.amountMinor} />
           <button aria-label={`Remove split ${index + 1}`} className="h-9 rounded-md border border-hairline px-2 text-xs text-secondary hover:bg-subtle" onClick={() => setParts(parts.filter((_, position) => position !== index))} type="button">Remove</button>
         </div>
       ))}
