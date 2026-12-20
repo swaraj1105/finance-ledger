@@ -2,7 +2,12 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { z } from "zod";
 import { db } from "@/db";
-import { bankConnections, financialAccounts, transactions } from "@/db/schema";
+import {
+  bankConnections,
+  financialAccounts,
+  transactions,
+  userPreferences,
+} from "@/db/schema";
 import { parseJson, withSession } from "@/lib/api";
 import {
   parseCsvHeaders,
@@ -17,14 +22,21 @@ const mappingSchema = z
     amount: z.string().min(1).max(128).optional(),
     debit: z.string().min(1).max(128).optional(),
     credit: z.string().min(1).max(128).optional(),
+    dateFormat: z.enum(["DD/MM/YYYY", "DD-MM-YYYY", "YYYY-MM-DD"]).optional(),
+    invertSign: z.boolean().optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (value) => !value.amount || (!value.debit && !value.credit),
+    "Use either a signed amount column or debit/credit columns.",
+  );
 
 const requestSchema = z
   .object({
     mode: z.enum(["preview", "commit"]),
     csv: z.string().min(1).max(5_000_000),
     mapping: mappingSchema.optional(),
+    defaultAccountId: z.string().min(1).max(256).nullable().optional(),
   })
   .strict();
 
@@ -53,6 +65,48 @@ export const POST = withSession(async (request, session) => {
   }
 
   const userId = session.user.id;
+  const selectedAccountId = parsed.data.defaultAccountId;
+  const selectedAccount = selectedAccountId
+    ? await db
+        .select({
+          id: financialAccounts.id,
+          currency: financialAccounts.currency,
+        })
+        .from(financialAccounts)
+        .where(
+          and(
+            eq(financialAccounts.id, selectedAccountId),
+            eq(financialAccounts.userId, userId),
+          ),
+        )
+        .limit(1)
+    : [];
+  if (selectedAccountId && selectedAccount.length === 0) {
+    return Response.json({ error: "Default account not found" }, { status: 400 });
+  }
+  const [preference] = await db
+    .select({ defaultCurrency: userPreferences.defaultCurrency })
+    .from(userPreferences)
+    .where(eq(userPreferences.userId, userId))
+    .limit(1);
+  const csvAccountId = `csv:${userId}:default-account`;
+  const [existingCsvAccount] = selectedAccountId
+    ? []
+    : await db
+        .select({ currency: financialAccounts.currency })
+        .from(financialAccounts)
+        .where(
+          and(
+            eq(financialAccounts.id, csvAccountId),
+            eq(financialAccounts.userId, userId),
+          ),
+        )
+        .limit(1);
+  const defaultCurrency =
+    selectedAccount[0]?.currency ??
+    existingCsvAccount?.currency ??
+    preference?.defaultCurrency ??
+    "INR";
   const userConnections = await db
     .select({ id: bankConnections.id })
     .from(bankConnections)
@@ -113,7 +167,7 @@ export const POST = withSession(async (request, session) => {
   }
 
   const connectionId = `csv:${userId}`;
-  const accountId = `csv:${userId}:default-account`;
+  const accountId = selectedAccount[0]?.id ?? csvAccountId;
   const statements: BatchItem<"pg">[] = [
     db
       .insert(bankConnections)
@@ -134,7 +188,7 @@ export const POST = withSession(async (request, session) => {
         type: "checking",
         currentBalanceMinor: 0n,
         availableBalanceMinor: 0n,
-        currency: "USD",
+        currency: defaultCurrency,
       })
       .onConflictDoNothing(),
   ];
@@ -150,7 +204,7 @@ export const POST = withSession(async (request, session) => {
             accountId,
             externalId: transaction.fingerprint,
             amountMinor: transaction.amountMinor,
-            currency: transaction.currency,
+            currency: defaultCurrency,
             authorizedDate: transaction.authorizedDate,
             postedDate: transaction.postedDate,
             rawMerchantName: transaction.merchantName,

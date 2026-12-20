@@ -8,6 +8,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { db } from "@/db";
 import { bankConnections, categories, financialAccounts, recurringSeries, transactions } from "@/db/schema";
 import { getSession } from "@/lib/session";
+import { getDefaultCurrencyForUser } from "@/lib/finance/preferences";
 
 function LoadingRecurring() {
   return (
@@ -37,9 +38,13 @@ async function RecurringContent() {
   const limitDate = new Date(today.getTime() + 30 * 24 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 10);
-  const [accounts, categoryRows, connections, series, transactionCount] = await Promise.all([
+  const [accounts, categoryRows, connections, series, transactionCount, defaultCurrency] = await Promise.all([
     db
-      .select({ id: financialAccounts.id, name: financialAccounts.name })
+      .select({
+        id: financialAccounts.id,
+        name: financialAccounts.name,
+        currency: financialAccounts.currency,
+      })
       .from(financialAccounts)
       .where(eq(financialAccounts.userId, userId)),
     db
@@ -59,8 +64,10 @@ async function RecurringContent() {
       .select({ value: count() })
       .from(transactions)
       .where(eq(transactions.userId, userId)),
+    getDefaultCurrencyForUser(userId),
   ]);
   const accountNames = new Map(accounts.map((account) => [account.id, account.name]));
+  const accountCurrencies = new Map(accounts.map((account) => [account.id, account.currency]));
   const categoryNames = new Map(categoryRows.map((category) => [category.id, category.name]));
   const rows: RecurringRow[] = series.map((item) => ({
     id: item.id,
@@ -73,6 +80,7 @@ async function RecurringContent() {
     nextDueDate: item.nextDueDate,
     priceChangeFlag: item.priceChangeFlag,
     accountName: item.accountId ? accountNames.get(item.accountId) ?? "Account" : "—",
+    currency: item.accountId ? accountCurrencies.get(item.accountId) ?? "INR" : "INR",
     categoryName: item.categoryId ? categoryNames.get(item.categoryId) ?? "Category" : "—",
     isActive: item.isActive,
   }));
@@ -83,6 +91,7 @@ async function RecurringContent() {
   return (
     <AppShell
       connections={connections.map(({ id, provider }) => ({ id, provider }))}
+      defaultCurrency={defaultCurrency}
       plaidConfigured={plaidConfigured}
       userEmail={session.user.email}
     >

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatMinorDecimal,
   formatMinor,
   parseDecimalToMinor,
   stringifyBigInts,
 } from "./money";
+import { currencyLocale } from "./currency";
 import {
   computeCumulativePacing,
   computeCsvFingerprint,
@@ -46,8 +48,13 @@ describe("parseDecimalToMinor", () => {
   });
 
   it("formats minor units and serializes bigint values without precision loss", () => {
-    expect(formatMinor(123456n)).toBe("$1,234.56");
-    expect(formatMinor(-5n)).toBe("-$0.05");
+    expect(formatMinor(123456n, "USD")).toBe("$1,234.56");
+    expect(formatMinor(-5n, "USD")).toBe("-$0.05");
+    expect(formatMinor(123456n, "INR")).toBe("₹1,234.56");
+    expect(currencyLocale("INR")).toBe("en-IN");
+    expect(currencyLocale("USD")).toBe("en-US");
+    expect(formatMinorDecimal(-12345n)).toBe("-123.45");
+    expect(formatMinorDecimal(900719925474099367n)).toBe("9007199254740993.67");
     expect(stringifyBigInts({ balanceMinor: 9007199254740993n })).toBe(
       '{"balanceMinor":"9007199254740993"}',
     );

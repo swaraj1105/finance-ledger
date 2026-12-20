@@ -1,3 +1,5 @@
+import { currencyLocale } from "./currency";
+
 const MAX_FRACTION_DIGITS = 9;
 
 function getScale(fractionDigits: number): bigint {
@@ -39,8 +41,8 @@ export function parseDecimalToMinor(
 
 export function formatMinor(
   amountMinor: bigint,
-  currency = "USD",
-  locale = "en-US",
+  currency = "INR",
+  locale = currencyLocale(currency),
   fractionDigits = 2,
 ): string {
   getScale(fractionDigits);
@@ -85,6 +87,21 @@ export function formatMinor(
   });
 
   return parts.map((part) => part.value).join("");
+}
+
+export function formatMinorDecimal(
+  amountMinor: bigint,
+  fractionDigits = 2,
+): string {
+  const scale = getScale(fractionDigits);
+  const isNegative = amountMinor < 0n;
+  const absoluteAmount = isNegative ? -amountMinor : amountMinor;
+  const wholePart = absoluteAmount / scale;
+  const fractionalPart = absoluteAmount % scale;
+  const fraction = fractionDigits === 0
+    ? ""
+    : `.${fractionalPart.toString().padStart(fractionDigits, "0")}`;
+  return `${isNegative ? "-" : ""}${wholePart.toString()}${fraction}`;
 }
 
 export function bigintJsonReplacer(

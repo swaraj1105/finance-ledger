@@ -8,6 +8,8 @@ export interface CsvColumnMapping {
   amount?: string;
   debit?: string;
   credit?: string;
+  dateFormat?: "DD/MM/YYYY" | "DD-MM-YYYY" | "YYYY-MM-DD";
+  invertSign?: boolean;
 }
 
 export interface CsvTransaction extends ProviderTransaction {
@@ -93,18 +95,35 @@ function findHeader(headers: string[], aliases: string[]): string | undefined {
   return headers.find((header) => normalizedAliases.has(normalizedHeader(header)));
 }
 
-function normalizeDate(value: string): string {
+function normalizeDate(
+  value: string,
+  dateFormat?: CsvColumnMapping["dateFormat"],
+): string {
   const trimmed = value.trim();
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  const dayFirstSlash = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(trimmed);
+  const dayFirstDash = /^(\d{2})-(\d{2})-(\d{4})$/.exec(trimmed);
   const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(trimmed);
-  const date = iso
-    ? `${iso[1]}-${iso[2]}-${iso[3]}`
-    : us
-      ? `${us[3]}-${us[1]!.padStart(2, "0")}-${us[2]!.padStart(2, "0")}`
-      : "";
-  if (!date) throw new TypeError("Date must use YYYY-MM-DD or M/D/YYYY format");
-  const parsed = new Date(`${date}T00:00:00.000Z`);
-  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+  let date = "";
+  if ((!dateFormat || dateFormat === "YYYY-MM-DD") && iso) {
+    date = `${iso[1]}-${iso[2]}-${iso[3]}`;
+  } else if ((!dateFormat || dateFormat === "DD/MM/YYYY") && dayFirstSlash) {
+    date = `${dayFirstSlash[3]}-${dayFirstSlash[2]}-${dayFirstSlash[1]}`;
+  } else if ((!dateFormat || dateFormat === "DD-MM-YYYY") && dayFirstDash) {
+    date = `${dayFirstDash[3]}-${dayFirstDash[2]}-${dayFirstDash[1]}`;
+  } else if (!dateFormat && us) {
+    date = `${us[3]}-${us[1]!.padStart(2, "0")}-${us[2]!.padStart(2, "0")}`;
+  }
+  if (!date) {
+    throw new TypeError(
+      "Date must match the selected format (DD/MM/YYYY, DD-MM-YYYY, or YYYY-MM-DD)",
+    );
+  }
+  const parsedDate = new Date(`${date}T00:00:00.000Z`);
+  if (
+    Number.isNaN(parsedDate.getTime()) ||
+    parsedDate.toISOString().slice(0, 10) !== date
+  ) {
     throw new TypeError("Date is not a valid calendar date");
   }
   return date;
@@ -201,10 +220,16 @@ export function parseCsvTransactions(
       if (row.length !== headers.length) {
         throw new TypeError("Row has a different number of values than the header");
       }
-      const date = normalizeDate(row[indexes.get(resolvedMapping.date)!] ?? "");
+      const date = normalizeDate(
+        row[indexes.get(resolvedMapping.date)!] ?? "",
+        resolvedMapping.dateFormat,
+      );
       const merchantName = (row[indexes.get(resolvedMapping.description)!] ?? "").trim();
       if (!merchantName) throw new TypeError("Description cannot be empty");
-      const amountMinor = amountFromRow(row, indexes, resolvedMapping);
+      const parsedAmount = amountFromRow(row, indexes, resolvedMapping);
+      const amountMinor = resolvedMapping.invertSign
+        ? -parsedAmount
+        : parsedAmount;
       const fingerprint = computeCsvFingerprint(
         `${date}\n${merchantName.trim().toLowerCase()}\n${amountMinor.toString()}`,
       );
@@ -218,7 +243,7 @@ export function parseCsvTransactions(
         accountExternalId: "csv-default-account",
         pendingTransactionId: null,
         amountMinor,
-        currency: "USD",
+        currency: "INR",
         authorizedDate: date,
         postedDate: date,
         merchantName,

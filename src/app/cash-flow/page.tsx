@@ -14,6 +14,7 @@ import {
   type LedgerTransaction,
 } from "@/lib/finance/ledger";
 import { getSession } from "@/lib/session";
+import { getDefaultCurrencyForUser } from "@/lib/finance/preferences";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -90,7 +91,7 @@ async function CashFlowContent({ searchParams }: PageProps) {
   const currentMonth = new Date().toISOString().slice(0, 7);
   const month = validMonth(params.month, currentMonth);
   const firstMonth = shiftMonth(month, -5);
-  const [accountRows, categoryRows, connections, transactionCount, transactionRows] =
+  const [accountRows, categoryRows, connections, transactionCount, transactionRows, defaultCurrency] =
     await Promise.all([
       db
         .select({ id: financialAccounts.id })
@@ -142,6 +143,7 @@ async function CashFlowContent({ searchParams }: PageProps) {
             ),
           ),
         ),
+      getDefaultCurrencyForUser(userId),
     ]);
 
   const ledgerCategories: LedgerCategory[] = categoryRows;
@@ -184,6 +186,7 @@ async function CashFlowContent({ searchParams }: PageProps) {
   return (
     <AppShell
       connections={connections.map(({ id, provider }) => ({ id, provider }))}
+      defaultCurrency={defaultCurrency}
       plaidConfigured={plaidConfigured}
       userEmail={session.user.email}
     >

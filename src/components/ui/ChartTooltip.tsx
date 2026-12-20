@@ -13,6 +13,7 @@ export function ChartTooltip({
   label,
   payload = [],
 }: ChartTooltipProps) {
+  const currency = useDefaultCurrency();
   if (!active || payload.length === 0) return null;
 
   return (
@@ -27,7 +28,7 @@ export function ChartTooltip({
           {item.name}:{" "}
           <span className="tabular-nums lining-nums">
             {typeof item.value === "number" && Number.isFinite(item.value)
-              ? formatMinor(BigInt(Math.round(item.value * 100)))
+              ? formatMinor(BigInt(Math.round(item.value * 100)), currency)
               : item.value}
           </span>
         </p>
@@ -36,4 +37,5 @@ export function ChartTooltip({
   );
 }
 import { formatMinor } from "@/lib/finance/money";
+import { useDefaultCurrency } from "@/components/ui/Money";
 

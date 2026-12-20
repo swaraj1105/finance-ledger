@@ -30,6 +30,7 @@ import {
   type LedgerTransaction,
 } from "@/lib/finance/ledger";
 import { getSession } from "@/lib/session";
+import { getDefaultCurrencyForUser } from "@/lib/finance/preferences";
 
 type SearchParams = Promise<
   Record<string, string | string[] | undefined>
@@ -110,7 +111,7 @@ async function Overview({ searchParams }: PageProps) {
     currentMonth,
   );
 
-  const [accountRows, categoryRows, connectionRows, transactionCount] =
+  const [accountRows, categoryRows, connectionRows, transactionCount, defaultCurrency] =
     await Promise.all([
       db
         .select({
@@ -145,6 +146,7 @@ async function Overview({ searchParams }: PageProps) {
         .select({ value: count() })
         .from(transactions)
         .where(eq(transactions.userId, userId)),
+      getDefaultCurrencyForUser(userId),
     ]);
 
   const requestedAccount =
@@ -333,6 +335,7 @@ async function Overview({ searchParams }: PageProps) {
   return (
     <AppShell
       connections={shellConnections}
+      defaultCurrency={defaultCurrency}
       plaidConfigured={plaidConfigured}
       userEmail={session.user.email}
     >

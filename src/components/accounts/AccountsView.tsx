@@ -255,6 +255,7 @@ export function AccountsView({
         </div>
         <div className="flex gap-2">
           <button className="h-9 rounded-md border border-hairline px-3 text-sm text-secondary hover:bg-subtle" onClick={actions.openImport} type="button">Import CSV</button>
+          <a className="inline-flex h-9 items-center rounded-md border border-hairline px-3 text-sm text-secondary hover:bg-subtle" href="/api/export/csv">Export CSV</a>
           <button className="h-9 rounded-md bg-accent px-3 text-sm font-medium text-surface" onClick={() => void actions.connectBank()} type="button">Connect Bank</button>
         </div>
       </div>

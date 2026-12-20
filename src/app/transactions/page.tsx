@@ -14,6 +14,7 @@ import {
   transactions,
 } from "@/db/schema";
 import { getSession } from "@/lib/session";
+import { getDefaultCurrencyForUser } from "@/lib/finance/preferences";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -88,7 +89,7 @@ async function TransactionsContent({ searchParams }: PageProps) {
     hideTransfers: firstString(params.hideTransfers) === "true",
   };
 
-  const [accounts, categoryRows, connections, totalRows] = await Promise.all([
+  const [accounts, categoryRows, connections, totalRows, defaultCurrency] = await Promise.all([
     db
       .select({
         id: financialAccounts.id,
@@ -113,6 +114,7 @@ async function TransactionsContent({ searchParams }: PageProps) {
       .select({ value: count() })
       .from(transactions)
       .where(eq(transactions.userId, userId)),
+    getDefaultCurrencyForUser(userId),
   ]);
   if (!accounts.some((account) => account.id === filters.account)) filters.account = "";
   if (!categoryRows.some((category) => category.id === filters.category)) filters.category = "";
@@ -286,6 +288,7 @@ async function TransactionsContent({ searchParams }: PageProps) {
   return (
     <AppShell
       connections={connections.map(({ id, provider }) => ({ id, provider }))}
+      defaultCurrency={defaultCurrency}
       plaidConfigured={plaidConfigured}
       userEmail={session.user.email}
     >

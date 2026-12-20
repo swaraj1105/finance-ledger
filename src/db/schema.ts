@@ -78,6 +78,14 @@ export const user = pgTable(
   (table) => [uniqueIndex("user_email_unique").on(table.email)],
 );
 
+export const userPreferences = pgTable("user_preferences", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  defaultCurrency: text("default_currency").notNull().default("INR"),
+  updatedAt: updatedAt(),
+});
+
 export const session = pgTable(
   "session",
   {
@@ -221,7 +229,7 @@ export const financialAccounts = pgTable(
     availableBalanceMinor: bigint("available_balance_minor", {
       mode: "bigint",
     }).notNull().default(sql`0`),
-    currency: text("currency").notNull().default("USD"),
+    currency: text("currency").notNull().default("INR"),
     isHidden: boolean("is_hidden").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -229,6 +237,37 @@ export const financialAccounts = pgTable(
   (table) => [
     index("financial_accounts_user_id_idx").on(table.userId),
     index("financial_accounts_connection_id_idx").on(table.connectionId),
+  ],
+);
+
+export const csvImportPresets = pgTable(
+  "csv_import_presets",
+  {
+    id: newId(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    dateColumn: text("date_column").notNull(),
+    descriptionColumn: text("description_column").notNull(),
+    amountColumn: text("amount_column"),
+    debitColumn: text("debit_column"),
+    creditColumn: text("credit_column"),
+    dateFormat: text("date_format"),
+    invertSign: boolean("invert_sign").notNull().default(false),
+    defaultAccountId: text("default_account_id").references(
+      () => financialAccounts.id,
+      { onDelete: "set null" },
+    ),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    uniqueIndex("csv_import_presets_user_name_unique").on(
+      table.userId,
+      table.name,
+    ),
+    index("csv_import_presets_user_id_idx").on(table.userId),
   ],
 );
 
@@ -276,7 +315,7 @@ export const transactions = pgTable(
     externalId: text("external_id"),
     pendingTransactionId: text("pending_transaction_id"),
     amountMinor: bigint("amount_minor", { mode: "bigint" }).notNull(),
-    currency: text("currency").notNull().default("USD"),
+    currency: text("currency").notNull().default("INR"),
     authorizedDate: date("authorized_date", { mode: "string" }),
     postedDate: date("posted_date", { mode: "string" }),
     rawMerchantName: text("raw_merchant_name"),

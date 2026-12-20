@@ -8,6 +8,7 @@ import { AppShell } from "@/components/shell/AppShell";
 import { db } from "@/db";
 import { bankConnections, categories, financialAccounts, institutions, transactions } from "@/db/schema";
 import { getSession } from "@/lib/session";
+import { getDefaultCurrencyForUser } from "@/lib/finance/preferences";
 
 function LoadingAccounts() {
   return (
@@ -32,7 +33,7 @@ async function AccountsContent() {
   if (!session) redirect("/login");
 
   const userId = session.user.id;
-  const [accounts, connections, institutionRows, categoryRows, transactionCount] = await Promise.all([
+  const [accounts, connections, institutionRows, categoryRows, transactionCount, defaultCurrency] = await Promise.all([
     db
       .select({
         id: financialAccounts.id,
@@ -67,6 +68,7 @@ async function AccountsContent() {
       .select({ value: count() })
       .from(transactions)
       .where(eq(transactions.userId, userId)),
+    getDefaultCurrencyForUser(userId),
   ]);
   const institutionNames = new Map(institutionRows.map((institution) => [institution.id, institution.name]));
   const connectionRows: ConnectionRow[] = connections.map((connection) => ({
@@ -94,6 +96,7 @@ async function AccountsContent() {
   return (
     <AppShell
       connections={connections.map(({ id, provider }) => ({ id, provider }))}
+      defaultCurrency={defaultCurrency}
       plaidConfigured={plaidConfigured}
       userEmail={session.user.email}
     >

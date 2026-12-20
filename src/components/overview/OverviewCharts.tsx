@@ -13,6 +13,8 @@ import {
   YAxis,
 } from "recharts";
 import { ChartTooltip } from "@/components/ui/ChartTooltip";
+import { useDefaultCurrency } from "@/components/ui/Money";
+import { currencyLocale } from "@/lib/finance/currency";
 
 export interface PacingChartPoint {
   day: number;
@@ -32,16 +34,16 @@ interface OverviewChartsProps {
   cashFlow: CashFlowChartPoint[];
 }
 
-const axisValue = (value: number) =>
-  new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    notation: "compact",
-    maximumFractionDigits: 0,
-  }).format(value);
-
 export function OverviewCharts({ pacing, cashFlow }: OverviewChartsProps) {
   const [activeChart, setActiveChart] = useState<"pace" | "cash-flow">("pace");
+  const currency = useDefaultCurrency();
+  const axisValue = (value: number) =>
+    new Intl.NumberFormat(currencyLocale(currency), {
+      style: "currency",
+      currency,
+      notation: "compact",
+      maximumFractionDigits: 0,
+    }).format(value);
 
   return (
     <section className="rounded-lg border border-hairline bg-surface">

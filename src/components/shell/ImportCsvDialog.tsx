@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 interface ImportCsvDialogProps {
   open: boolean;
@@ -32,6 +32,24 @@ interface CsvPreview {
   errors: string[];
 }
 
+interface CsvPreset {
+  id: string;
+  name: string;
+  dateColumn: string;
+  descriptionColumn: string;
+  amountColumn: string | null;
+  debitColumn: string | null;
+  creditColumn: string | null;
+  dateFormat: "DD/MM/YYYY" | "DD-MM-YYYY" | "YYYY-MM-DD" | null;
+  invertSign: boolean;
+  defaultAccountId: string | null;
+}
+
+interface AccountOption {
+  id: string;
+  name: string;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -48,12 +66,13 @@ function normalized(value: string): string {
 function inferredMapping(headers: string[]): ColumnMapping {
   const find = (aliases: string[]) =>
     headers.find((header) => aliases.includes(normalized(header))) ?? "";
+  const amount = find(["amount", "transactionamount", "value"]);
   return {
     date: find(["date", "transactiondate", "posteddate"]),
     description: find(["description", "details", "merchant", "name", "payee"]),
-    amount: find(["amount", "transactionamount", "value"]),
-    debit: find(["debit", "withdrawal", "outflow"]),
-    credit: find(["credit", "deposit", "inflow"]),
+    amount,
+    debit: amount ? "" : find(["debit", "withdrawal", "outflow"]),
+    credit: amount ? "" : find(["credit", "deposit", "inflow"]),
   };
 }
 
@@ -100,6 +119,41 @@ function previewFrom(value: unknown): CsvPreview {
   };
 }
 
+function presetFrom(value: unknown): CsvPreset[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (
+      !isRecord(item) ||
+      typeof item.id !== "string" ||
+      typeof item.name !== "string" ||
+      typeof item.dateColumn !== "string" ||
+      typeof item.descriptionColumn !== "string" ||
+      typeof item.invertSign !== "boolean"
+    ) {
+      return [];
+    }
+    const dateFormat =
+      item.dateFormat === "DD/MM/YYYY" ||
+      item.dateFormat === "DD-MM-YYYY" ||
+      item.dateFormat === "YYYY-MM-DD"
+        ? item.dateFormat
+        : null;
+    return [{
+      id: item.id,
+      name: item.name,
+      dateColumn: item.dateColumn,
+      descriptionColumn: item.descriptionColumn,
+      amountColumn: typeof item.amountColumn === "string" ? item.amountColumn : null,
+      debitColumn: typeof item.debitColumn === "string" ? item.debitColumn : null,
+      creditColumn: typeof item.creditColumn === "string" ? item.creditColumn : null,
+      dateFormat,
+      invertSign: item.invertSign,
+      defaultAccountId:
+        typeof item.defaultAccountId === "string" ? item.defaultAccountId : null,
+    }];
+  });
+}
+
 export function ImportCsvDialog({ open, onClose, onImported }: ImportCsvDialogProps) {
   const router = useRouter();
   const [csv, setCsv] = useState("");
@@ -114,7 +168,56 @@ export function ImportCsvDialog({ open, onClose, onImported }: ImportCsvDialogPr
   });
   const [preview, setPreview] = useState<CsvPreview | null>(null);
   const [errorMessage, setErrorMessage] = useState("");
+  const [statusMessage, setStatusMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [presets, setPresets] = useState<CsvPreset[]>([]);
+  const [accounts, setAccounts] = useState<AccountOption[]>([]);
+  const [selectedPresetId, setSelectedPresetId] = useState("");
+  const [presetName, setPresetName] = useState("");
+  const [dateFormat, setDateFormat] = useState<CsvPreset["dateFormat"]>(null);
+  const [invertSign, setInvertSign] = useState(false);
+  const [defaultAccountId, setDefaultAccountId] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    async function loadOptions() {
+      const [presetResponse, accountResponse] = await Promise.all([
+        fetch("/api/imports/presets"),
+        fetch("/api/accounts"),
+      ]);
+      if (!presetResponse.ok || !accountResponse.ok) {
+        throw new Error("CSV presets or accounts could not be loaded.");
+      }
+      const [presetData, accountData]: [unknown, unknown] = await Promise.all([
+        presetResponse.json(),
+        accountResponse.json(),
+      ]);
+      if (!active) return;
+      setPresets(presetFrom(presetData));
+      setAccounts(
+        Array.isArray(accountData)
+          ? accountData.flatMap((item) =>
+              isRecord(item) &&
+              typeof item.id === "string" &&
+              typeof item.name === "string"
+                ? [{ id: item.id, name: item.name }]
+                : [],
+            )
+          : [],
+      );
+    }
+    void loadOptions().catch((error: unknown) => {
+      if (active) {
+        setErrorMessage(
+          error instanceof Error ? error.message : "CSV presets could not be loaded.",
+        );
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -125,12 +228,20 @@ export function ImportCsvDialog({ open, onClose, onImported }: ImportCsvDialogPr
     setMapping({ date: "", description: "", amount: "", debit: "", credit: "" });
     setPreview(null);
     setErrorMessage("");
+    setStatusMessage("");
+    setStatusMessage("");
+    setSelectedPresetId("");
+    setPresetName("");
+    setDateFormat(null);
+    setInvertSign(false);
+    setDefaultAccountId("");
     onClose();
   }
 
   function resetPreview() {
     setPreview(null);
     setErrorMessage("");
+    setStatusMessage("");
   }
 
   function resetSource() {
@@ -139,7 +250,7 @@ export function ImportCsvDialog({ open, onClose, onImported }: ImportCsvDialogPr
     resetPreview();
   }
 
-  function apiMapping(): Record<string, string> | undefined {
+  function apiMapping(): Record<string, string | boolean> | undefined {
     if (!mapping.date || !mapping.description || (!mapping.amount && !mapping.debit && !mapping.credit)) {
       return undefined;
     }
@@ -149,6 +260,8 @@ export function ImportCsvDialog({ open, onClose, onImported }: ImportCsvDialogPr
       ...(mapping.amount ? { amount: mapping.amount } : {}),
       ...(mapping.debit ? { debit: mapping.debit } : {}),
       ...(mapping.credit ? { credit: mapping.credit } : {}),
+      ...(dateFormat ? { dateFormat } : {}),
+      ...(invertSign ? { invertSign: true } : {}),
     };
   }
 
@@ -161,6 +274,7 @@ export function ImportCsvDialog({ open, onClose, onImported }: ImportCsvDialogPr
         mode,
         csv,
         ...(columnMapping ? { mapping: columnMapping } : {}),
+        ...(defaultAccountId ? { defaultAccountId } : {}),
       }),
     });
     const body: unknown = await response.json();
@@ -178,6 +292,7 @@ export function ImportCsvDialog({ open, onClose, onImported }: ImportCsvDialogPr
   async function handlePreview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage("");
+    setStatusMessage("");
     setIsSubmitting(true);
     try {
       const body = await send("preview");
@@ -226,6 +341,85 @@ export function ImportCsvDialog({ open, onClose, onImported }: ImportCsvDialogPr
     setErrorMessage("");
   }
 
+  function applyPreset(id: string) {
+    setSelectedPresetId(id);
+    const preset = presets.find((item) => item.id === id);
+    if (!preset) return;
+    setMapping({
+      date: preset.dateColumn,
+      description: preset.descriptionColumn,
+      amount: preset.amountColumn ?? "",
+      debit: preset.debitColumn ?? "",
+      credit: preset.creditColumn ?? "",
+    });
+    setDateFormat(preset.dateFormat);
+    setInvertSign(preset.invertSign);
+    setDefaultAccountId(preset.defaultAccountId ?? "");
+    setPreview(null);
+    setErrorMessage("");
+  }
+
+  async function savePreset() {
+    const columnMapping = apiMapping();
+    if (!columnMapping || !presetName.trim()) {
+      setErrorMessage("Enter a preset name and complete the column mapping first.");
+      return;
+    }
+    setErrorMessage("");
+    setIsSubmitting(true);
+    try {
+      const response = await fetch("/api/imports/presets", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: presetName.trim(),
+          dateColumn: mapping.date,
+          descriptionColumn: mapping.description,
+          amountColumn: mapping.amount || null,
+          debitColumn: mapping.debit || null,
+          creditColumn: mapping.credit || null,
+          dateFormat,
+          invertSign,
+          defaultAccountId: defaultAccountId || null,
+        }),
+      });
+      const body: unknown = await response.json();
+      if (!response.ok) throw new Error(messageFrom(body));
+      const refresh = await fetch("/api/imports/presets");
+      const values: unknown = await refresh.json();
+      if (!refresh.ok) throw new Error(messageFrom(values));
+      setPresets(presetFrom(values));
+      setPresetName("");
+      setStatusMessage("Preset saved.");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Preset could not be saved.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function deletePreset() {
+    if (!selectedPresetId) return;
+    setErrorMessage("");
+    setStatusMessage("");
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(
+        `/api/imports/presets/${encodeURIComponent(selectedPresetId)}`,
+        { method: "DELETE" },
+      );
+      const body: unknown = await response.json();
+      if (!response.ok) throw new Error(messageFrom(body));
+      setPresets(presets.filter((preset) => preset.id !== selectedPresetId));
+      setSelectedPresetId("");
+      setStatusMessage("Preset deleted.");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Preset could not be deleted.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   const mappingReady = Boolean(mapping.date && mapping.description && (mapping.amount || mapping.debit || mapping.credit));
 
   return (
@@ -271,6 +465,29 @@ export function ImportCsvDialog({ open, onClose, onImported }: ImportCsvDialogPr
             />
           </label>
           {fileName ? <p className="text-xs text-muted">{fileName}</p> : null}
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="min-w-56 flex-1 space-y-1 text-xs text-secondary">
+              Saved CSV preset
+              <select
+                className="h-9 w-full rounded-md border border-hairline bg-canvas px-2 text-sm text-primary"
+                onChange={(event) => applyPreset(event.target.value)}
+                value={selectedPresetId}
+              >
+                <option value="">Choose a preset</option>
+                {presets.map((preset) => (
+                  <option key={preset.id} value={preset.id}>{preset.name}</option>
+                ))}
+              </select>
+            </label>
+            <button
+              className="h-9 rounded-md border border-hairline px-3 text-xs text-negative disabled:opacity-50"
+              disabled={!selectedPresetId || isSubmitting}
+              onClick={() => void deletePreset()}
+              type="button"
+            >
+              Delete preset
+            </button>
+          </div>
           <label className="block space-y-2 text-sm text-secondary">
             Or paste CSV
             <textarea
@@ -309,6 +526,67 @@ export function ImportCsvDialog({ open, onClose, onImported }: ImportCsvDialogPr
                   </label>
                 ))}
               </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <label className="space-y-1 text-xs text-secondary">
+                  Date format
+                  <select
+                    className="h-9 w-full rounded-md border border-hairline bg-surface px-2 text-sm text-primary"
+                    onChange={(event) =>
+                      setDateFormat(
+                        event.target.value === ""
+                          ? null
+                          : event.target.value as NonNullable<CsvPreset["dateFormat"]>,
+                      )
+                    }
+                    value={dateFormat ?? ""}
+                  >
+                    <option value="">Auto-detect / legacy M/D/YYYY</option>
+                    <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                    <option value="DD-MM-YYYY">DD-MM-YYYY</option>
+                    <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                  </select>
+                </label>
+                <label className="space-y-1 text-xs text-secondary">
+                  Default account
+                  <select
+                    className="h-9 w-full rounded-md border border-hairline bg-surface px-2 text-sm text-primary"
+                    onChange={(event) => setDefaultAccountId(event.target.value)}
+                    value={defaultAccountId}
+                  >
+                    <option value="">CSV Imports account</option>
+                    {accounts.map((account) => (
+                      <option key={account.id} value={account.id}>{account.name}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <label className="mt-3 flex items-center gap-2 text-xs text-secondary">
+                <input
+                  checked={invertSign}
+                  onChange={(event) => setInvertSign(event.target.checked)}
+                  type="checkbox"
+                />
+                Invert transaction signs
+              </label>
+              <div className="mt-3 flex flex-wrap items-end gap-2">
+                <label className="min-w-48 flex-1 space-y-1 text-xs text-secondary">
+                  Preset name
+                  <input
+                    className="h-9 w-full rounded-md border border-hairline bg-surface px-2 text-sm text-primary"
+                    maxLength={80}
+                    onChange={(event) => setPresetName(event.target.value)}
+                    value={presetName}
+                  />
+                </label>
+                <button
+                  className="h-9 rounded-md border border-hairline px-3 text-xs text-secondary disabled:opacity-50"
+                  disabled={!mappingReady || !presetName.trim() || isSubmitting}
+                  onClick={() => void savePreset()}
+                  type="button"
+                >
+                  Save mapping as preset
+                </button>
+              </div>
               {!mapping.amount && !mapping.debit && !mapping.credit ? (
                 <p className="mt-2 text-[11px] text-muted">Choose either a signed amount column or debit/credit columns.</p>
               ) : null}
@@ -344,6 +622,9 @@ export function ImportCsvDialog({ open, onClose, onImported }: ImportCsvDialogPr
           ) : null}
           {errorMessage ? (
             <p aria-live="polite" className="rounded-md border border-negative bg-negative-soft px-3 py-2 text-sm text-negative" role="alert">{errorMessage}</p>
+          ) : null}
+          {statusMessage ? (
+            <p aria-live="polite" className="text-sm text-secondary" role="status">{statusMessage}</p>
           ) : null}
           <div className="flex flex-wrap justify-end gap-2">
             <button className="h-9 rounded-md border border-hairline px-3 text-sm text-secondary hover:bg-subtle" onClick={close} type="button">Cancel</button>

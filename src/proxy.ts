@@ -1,7 +1,12 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 
-const publicPaths = ["/login", "/signup"];
+const publicPaths = [
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+];
 const staticAssetPattern = /\/[^/]+\.[^/]+$/;
 
 export function proxy(request: NextRequest) {

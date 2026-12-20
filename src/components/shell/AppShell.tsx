@@ -14,6 +14,7 @@ import {
 } from "react";
 import { authClient } from "@/lib/auth-client";
 import { ImportCsvDialog } from "@/components/shell/ImportCsvDialog";
+import { DefaultCurrencyProvider } from "@/components/ui/Money";
 
 interface Connection {
   id: string;
@@ -31,6 +32,7 @@ interface AppShellProps {
   userEmail: string;
   connections: Connection[];
   plaidConfigured: boolean;
+  defaultCurrency: string;
 }
 
 interface PlaidLinkOptions {
@@ -80,6 +82,7 @@ export function AppShell({
   userEmail,
   connections,
   plaidConfigured,
+  defaultCurrency: initialCurrency,
 }: AppShellProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -90,6 +93,7 @@ export function AppShell({
   const [activeCommand, setActiveCommand] = useState(0);
   const [feedback, setFeedback] = useState("");
   const [isWorking, setIsWorking] = useState(false);
+  const [defaultCurrency, setDefaultCurrency] = useState(initialCurrency);
 
   const actions = useMemo<ShellActions>(
     () => ({
@@ -309,6 +313,10 @@ export function AppShell({
   }
 
   return (
+    <DefaultCurrencyProvider
+      currency={defaultCurrency}
+      onCurrencyChange={setDefaultCurrency}
+    >
     <ShellActionsContext.Provider value={actions}>
       {plaidConfigured ? (
         <Script
@@ -398,6 +406,12 @@ export function AppShell({
               Theme
             </button>
           </div>
+          <Link
+            className="block text-xs text-secondary hover:text-primary"
+            href="/settings"
+          >
+            Settings
+          </Link>
           <button
             className="w-full text-left text-xs text-secondary hover:text-primary"
             onClick={() => void signOut()}
@@ -484,5 +498,6 @@ export function AppShell({
         </div>
       ) : null}
     </ShellActionsContext.Provider>
+    </DefaultCurrencyProvider>
   );
 }

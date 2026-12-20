@@ -14,6 +14,7 @@ export interface RecurringRow {
   nextDueDate: string | null;
   priceChangeFlag: boolean;
   accountName: string;
+  currency: string;
   categoryName: string;
   isActive: boolean;
 }
@@ -88,7 +89,7 @@ export function RecurringView({
                 <MerchantMonogram className="size-7 text-[10px]" name={row.merchant} />
                 <span className="min-w-0 flex-1 truncate text-sm">{row.merchant}</span>
                 <span className="text-xs text-muted tabular-nums lining-nums">{row.nextDueDate}</span>
-                <Money amountMinor={BigInt(row.expectedAmountMinor) < 0n ? -BigInt(row.expectedAmountMinor) : BigInt(row.expectedAmountMinor)} className="text-sm text-secondary" />
+                <Money amountMinor={BigInt(row.expectedAmountMinor) < 0n ? -BigInt(row.expectedAmountMinor) : BigInt(row.expectedAmountMinor)} currency={row.currency} className="text-sm text-secondary" />
               </li>
             ))}
           </ul>
@@ -132,12 +133,12 @@ export function RecurringView({
                         </div>
                       </td>
                       <td className="px-3 capitalize text-secondary">{row.cadence}</td>
-                      <td className="px-3 text-right"><Money amountMinor={expectedMagnitude} className="text-secondary" /></td>
-                      <td className="px-3 text-right">{previousMagnitude === null ? <span className="text-muted">—</span> : <Money amountMinor={previousMagnitude} className="text-secondary" />}</td>
+                      <td className="px-3 text-right"><Money amountMinor={expectedMagnitude} currency={row.currency} className="text-secondary" /></td>
+                      <td className="px-3 text-right">{previousMagnitude === null ? <span className="text-muted">—</span> : <Money amountMinor={previousMagnitude} currency={row.currency} className="text-secondary" />}</td>
                       <td className="px-3 text-right">
                         {delta === null ? <span className="text-muted">—</span> : (
                           <span className={row.priceChangeFlag && delta > 0n ? "text-negative" : "text-secondary"}>
-                            <Money amountMinor={delta} className="text-inherit" />
+                            <Money amountMinor={delta} currency={row.currency} className="text-inherit" />
                           </span>
                         )}
                       </td>

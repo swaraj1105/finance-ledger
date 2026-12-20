@@ -122,4 +122,29 @@ describe("CSV provider", () => {
     expect(result.duplicates).toHaveLength(1);
     expect(result.duplicates[0]?.rowNumber).toBe(3);
   });
+
+  it("parses supported day-first and ISO dates and can invert amount signs", () => {
+    const formats = [
+      ["DD/MM/YYYY", "31/12/2026", "2026-12-31"],
+      ["DD-MM-YYYY", "30-11-2026", "2026-11-30"],
+      ["YYYY-MM-DD", "2026-10-29", "2026-10-29"],
+    ] as const;
+    for (const [dateFormat, sourceDate, normalizedDate] of formats) {
+      const result = parseCsvTransactions(
+        `Date,Description,Amount\n${sourceDate},Refund,-12.34\n`,
+        {
+          date: "Date",
+          description: "Description",
+          amount: "Amount",
+          dateFormat,
+          invertSign: true,
+        },
+      );
+      expect(result.errors).toEqual([]);
+      expect(result.transactions[0]).toMatchObject({
+        postedDate: normalizedDate,
+        amountMinor: 1234n,
+      });
+    }
+  });
 });
