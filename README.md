@@ -105,12 +105,12 @@ The seed command creates/uses a local demo user and is optional.
 
 ```sh
 npx tsc --noEmit
-npx vitest run
+npm test
 npm run lint
 npm run build
 ```
 
-The npm scripts are `dev`, `build`, `start`, and `lint`.
+The npm scripts are `dev`, `build`, `start`, `lint`, and `test`.
 
 ## Vercel deployment
 
