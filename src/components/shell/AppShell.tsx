@@ -12,7 +12,22 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import {
+  ArrowLeftRight,
+  ChartNoAxesColumn,
+  Landmark,
+  LayoutGrid,
+  LogOut,
+  Menu,
+  RefreshCw,
+  Repeat,
+  Settings,
+  SunMoon,
+  Upload,
+  X,
+} from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { Mark } from "@/components/auth/AuthShell";
 import { ImportCsvDialog } from "@/components/shell/ImportCsvDialog";
 import { DefaultCurrencyProvider } from "@/components/ui/Money";
 
@@ -52,12 +67,40 @@ declare global {
 const ShellActionsContext = createContext<ShellActions | null>(null);
 
 const navigation = [
-  { label: "Overview", href: "/" },
-  { label: "Transactions", href: "/transactions" },
-  { label: "Cash Flow", href: "/cash-flow" },
-  { label: "Recurring", href: "/recurring" },
-  { label: "Accounts & Rules", href: "/accounts" },
+  { label: "Overview", href: "/", icon: LayoutGrid },
+  { label: "Transactions", href: "/transactions", icon: ArrowLeftRight },
+  { label: "Cash Flow", href: "/cash-flow", icon: ChartNoAxesColumn },
+  { label: "Recurring", href: "/recurring", icon: Repeat },
+  { label: "Accounts & Rules", href: "/accounts", icon: Landmark },
 ] as const;
+
+/** One navigation row. The marigold tick on the left marks the page you are on. */
+function NavLink({
+  item,
+  pathname,
+  onNavigate,
+}: {
+  item: (typeof navigation)[number];
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+  const Icon = item.icon;
+  return (
+    <Link
+      aria-current={active ? "page" : undefined}
+      className={`relative flex h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors ${
+        active ? "bg-subtle font-semibold text-primary" : "text-secondary hover:bg-subtle hover:text-primary"
+      }`}
+      href={item.href}
+      onClick={onNavigate}
+    >
+      {active ? <span aria-hidden="true" className="absolute inset-y-2 -left-3 w-1 rounded-r bg-signal" /> : null}
+      <Icon aria-hidden="true" className="size-4 shrink-0" />
+      {item.label}
+    </Link>
+  );
+}
 
 function errorFromBody(value: unknown): string {
   if (
@@ -327,149 +370,70 @@ export function AppShell({
         />
       ) : null}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-hairline bg-surface px-4 md:hidden">
-        <Link className="flex items-center gap-2 text-sm font-semibold tracking-[-0.02em]" href="/">
-          <span className="flex size-7 items-center justify-center rounded-md bg-accent text-xs text-surface">L</span>
+        <Link className="flex items-center gap-2.5 font-display text-lg font-semibold tracking-tight" href="/">
+          <Mark className="size-7" />
           Ledger
         </Link>
         <button
           aria-expanded={mobileNavOpen}
           aria-label={mobileNavOpen ? "Close navigation" : "Open navigation"}
-          className="rounded-md border border-hairline px-3 py-1.5 text-xs text-secondary hover:bg-subtle"
+          className="btn btn-quiet h-10 w-10 px-0"
           onClick={() => setMobileNavOpen((open) => !open)}
           type="button"
         >
-          {mobileNavOpen ? "Close" : "Menu"}
+          {mobileNavOpen ? <X aria-hidden="true" className="size-5" /> : <Menu aria-hidden="true" className="size-5" />}
         </button>
       </header>
       {mobileNavOpen ? (
         <div className="border-b border-hairline bg-surface px-4 py-3 md:hidden">
           <nav aria-label="Mobile navigation" className="space-y-1">
-            {navigation.map((item) => {
-              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-              return (
-                <Link
-                  aria-current={active ? "page" : undefined}
-                  className={`block rounded-md px-3 py-2.5 text-sm ${active ? "bg-subtle font-medium text-primary" : "text-secondary hover:bg-subtle"}`}
-                  href={item.href}
-                  key={item.href}
-                  onClick={() => setMobileNavOpen(false)}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+            {navigation.map((item) => (
+              <NavLink item={item} key={item.href} onNavigate={() => setMobileNavOpen(false)} pathname={pathname} />
+            ))}
           </nav>
           <div className="mt-3 grid grid-cols-2 gap-2 border-t border-hairline pt-3">
-            <button className="h-9 rounded-md border border-hairline text-xs text-secondary hover:bg-subtle disabled:opacity-60" disabled={isWorking} onClick={() => void actions.syncAccounts()} type="button">Sync</button>
-            <button className="h-9 rounded-md border border-hairline text-xs text-secondary hover:bg-subtle" onClick={actions.openImport} type="button">Import CSV</button>
+            <button className="btn btn-quiet h-10" disabled={isWorking} onClick={() => void actions.syncAccounts()} type="button"><RefreshCw aria-hidden="true" className="size-4" />Sync</button>
+            <button className="btn btn-quiet h-10" onClick={actions.openImport} type="button"><Upload aria-hidden="true" className="size-4" />Import CSV</button>
           </div>
-          <div className="mt-3 flex items-center justify-between gap-3 border-t border-hairline pt-3">
-            <button aria-label="Toggle light or dark theme" className="text-xs text-secondary hover:text-primary" onClick={toggleTheme} type="button">Theme</button>
-            <Link className="text-xs text-secondary hover:text-primary" href="/settings" onClick={() => setMobileNavOpen(false)}>Settings</Link>
-            <button className="text-xs text-secondary hover:text-primary" onClick={() => void signOut()} type="button">Sign out</button>
+          <div className="mt-3 flex items-center justify-between gap-3 border-t border-hairline pt-3 text-sm">
+            <button aria-label="Toggle light or dark theme" className="inline-flex items-center gap-2 py-1.5 text-secondary hover:text-primary" onClick={toggleTheme} type="button"><SunMoon aria-hidden="true" className="size-4" />Theme</button>
+            <Link className="inline-flex items-center gap-2 py-1.5 text-secondary hover:text-primary" href="/settings" onClick={() => setMobileNavOpen(false)}><Settings aria-hidden="true" className="size-4" />Settings</Link>
+            <button className="inline-flex items-center gap-2 py-1.5 text-secondary hover:text-primary" onClick={() => void signOut()} type="button"><LogOut aria-hidden="true" className="size-4" />Sign out</button>
           </div>
-          {feedback ? <p aria-live="polite" className="mt-3 text-xs leading-5 text-secondary" role="status">{feedback}</p> : null}
+          {feedback ? <p aria-live="polite" className="mt-3 text-sm leading-5 text-secondary" role="status">{feedback}</p> : null}
         </div>
       ) : null}
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-[220px] flex-col border-r border-hairline bg-surface md:flex">
-        <div className="flex h-14 items-center border-b border-hairline px-5">
-          <Link
-            className="flex items-center gap-2 text-sm font-semibold tracking-[-0.02em]"
-            href="/"
-          >
-            <span className="flex size-7 items-center justify-center rounded-md bg-accent text-xs text-surface">
-              L
-            </span>
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-hairline bg-surface md:flex">
+        <div className="flex h-16 items-center px-5">
+          <Link className="flex items-center gap-2.5 font-display text-xl font-semibold tracking-tight" href="/">
+            <Mark />
             Ledger
           </Link>
         </div>
-        <nav aria-label="Main navigation" className="flex-1 space-y-1 px-3 py-4">
-          {navigation.map((item) => {
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
-            return (
-              <Link
-                aria-current={active ? "page" : undefined}
-                className={`flex h-10 items-center rounded-md px-3 text-sm ${
-                  active
-                    ? "bg-subtle font-medium text-primary"
-                    : "text-secondary hover:bg-subtle"
-                }`}
-                href={item.href}
-                key={item.href}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+        <nav aria-label="Main navigation" className="flex-1 space-y-0.5 px-3 py-3">
+          {navigation.map((item) => (
+            <NavLink item={item} key={item.href} pathname={pathname} />
+          ))}
         </nav>
         <div className="space-y-3 border-t border-hairline p-3">
+          <button className="btn btn-primary h-9 w-full text-xs" onClick={actions.openImport} type="button"><Upload aria-hidden="true" className="size-3.5" />Import CSV</button>
           <div className="grid grid-cols-2 gap-2">
-            <button
-              className="h-9 rounded-md border border-hairline text-xs text-secondary hover:bg-subtle disabled:opacity-60"
-              disabled={isWorking}
-              onClick={() => void actions.syncAccounts()}
-              type="button"
-            >
-              Sync
-            </button>
-            <button
-              className="h-9 rounded-md border border-hairline text-xs text-secondary hover:bg-subtle"
-              onClick={actions.openImport}
-              type="button"
-            >
-              Import CSV
-            </button>
+            <button className="btn btn-quiet h-9 px-2 text-xs whitespace-nowrap" disabled={isWorking} onClick={() => void actions.syncAccounts()} type="button"><RefreshCw aria-hidden="true" className="size-3.5" />Sync</button>
+            <button className="btn btn-quiet h-9 px-2 text-xs whitespace-nowrap" onClick={() => void actions.connectBank()} type="button"><Landmark aria-hidden="true" className="size-3.5" />Connect</button>
           </div>
-          <button
-            className="w-full rounded-md border border-hairline px-3 py-2 text-left text-xs text-secondary hover:bg-subtle"
-            onClick={() => void actions.connectBank()}
-            type="button"
-          >
-            Connect bank
-          </button>
-          {feedback ? (
-            <p
-              aria-live="polite"
-              className="text-xs leading-5 text-secondary"
-              role="status"
-            >
-              {feedback}
-            </p>
-          ) : null}
-          <div className="space-y-2">
-            <span className="block truncate text-xs text-muted" title={userEmail}>
-              {userEmail}
-            </span>
-            <div className="flex items-center justify-between gap-2">
-              <button
-                aria-label="Toggle light or dark theme"
-                className="shrink-0 rounded-md px-2 py-1 text-xs text-secondary hover:bg-subtle"
-                onClick={toggleTheme}
-                type="button"
-              >
-                Theme
-              </button>
-              <Link
-                className="whitespace-nowrap text-xs text-secondary hover:text-primary"
-                href="/settings"
-              >
-                Settings
-              </Link>
-              <button
-                className="whitespace-nowrap text-xs text-secondary hover:text-primary"
-                onClick={() => void signOut()}
-                type="button"
-              >
-                Sign Out
-              </button>
-            </div>
+          {feedback ? <p aria-live="polite" className="text-xs leading-5 text-secondary" role="status">{feedback}</p> : null}
+          <div className="flex items-center gap-3 border-t border-hairline pt-3">
+            <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-subtle text-xs font-semibold uppercase">{userEmail.charAt(0)}</span>
+            <span className="min-w-0 flex-1 truncate text-xs text-secondary" title={userEmail}>{userEmail}</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <button aria-label="Toggle light or dark theme" className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs whitespace-nowrap text-secondary hover:bg-subtle hover:text-primary" onClick={toggleTheme} title="Switch light or dark" type="button"><SunMoon aria-hidden="true" className="size-4" /></button>
+            <Link className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs whitespace-nowrap text-secondary hover:bg-subtle hover:text-primary" href="/settings"><Settings aria-hidden="true" className="size-3.5" />Settings</Link>
+            <button className="inline-flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs whitespace-nowrap text-secondary hover:bg-subtle hover:text-primary" onClick={() => void signOut()} type="button"><LogOut aria-hidden="true" className="size-3.5" />Sign out</button>
           </div>
         </div>
       </aside>
-      <main className="min-h-screen md:pl-[220px]">{children}</main>
+      <main className="min-h-screen md:pl-60">{children}</main>
       <ImportCsvDialog
         onClose={() => setImportOpen(false)}
         onImported={(count) =>
@@ -486,7 +450,7 @@ export function AppShell({
         >
           <section
             aria-label="Command palette"
-            className="w-full max-w-xl overflow-hidden rounded-lg border border-hairline bg-surface"
+            className="w-full max-w-xl overflow-hidden rounded-xl border border-hairline bg-surface shadow-2xl"
             role="dialog"
             aria-modal="true"
           >
