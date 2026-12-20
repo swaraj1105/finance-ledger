@@ -1,26 +1,77 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-canvas: #FBFBFA;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F4F3F0;
+  --border-hairline: #E8E6E1;
+  --text-primary: #171716;
+  --text-secondary: #62605B;
+  --text-muted: #8C8982;
+  --accent-primary: #1E3A34;
+  --positive: #166534;
+  --positive-soft: #EDF7F0;
+  --negative: #991B1B;
+  --negative-soft: #FDF2F2;
+  --warning: #92400E;
+  --warning-soft: #FEF7EC;
+  color-scheme: light;
+}
+
+.dark {
+  --bg-canvas: #111110;
+  --bg-surface: #181817;
+  --bg-subtle: #222220;
+  --border-hairline: #2D2C29;
+  --text-primary: #F5F4F0;
+  --text-secondary: #A8A49B;
+  --text-muted: #78746B;
+  --accent-primary: #6BA092;
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-hairline: var(--border-hairline);
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent-primary);
+  --color-positive: var(--positive);
+  --color-positive-soft: var(--positive-soft);
+  --color-negative: var(--negative);
+  --color-negative-soft: var(--negative-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  border-color: var(--border-hairline);
+}
+
+html,
+body {
+  min-height: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), sans-serif;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+::selection {
+  background: var(--accent-primary);
+  color: var(--bg-surface);
 }
