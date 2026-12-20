@@ -1,5 +1,6 @@
 interface ChartTooltipProps {
   active?: boolean;
+  currency?: string;
   label?: string | number;
   payload?: ReadonlyArray<{
     name?: string | number;
@@ -10,10 +11,12 @@ interface ChartTooltipProps {
 
 export function ChartTooltip({
   active,
+  currency: explicitCurrency,
   label,
   payload = [],
 }: ChartTooltipProps) {
-  const currency = useDefaultCurrency();
+  const defaultCurrency = useDefaultCurrency();
+  const currency = explicitCurrency ?? defaultCurrency;
   if (!active || payload.length === 0) return null;
 
   return (

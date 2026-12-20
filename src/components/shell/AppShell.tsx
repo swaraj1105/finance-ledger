@@ -393,32 +393,34 @@ export function AppShell({
               {feedback}
             </p>
           ) : null}
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-xs text-muted" title={userEmail}>
+          <div className="space-y-2">
+            <span className="block truncate text-xs text-muted" title={userEmail}>
               {userEmail}
             </span>
-            <button
-              aria-label="Toggle light or dark theme"
-              className="shrink-0 rounded-md px-2 py-1 text-xs text-secondary hover:bg-subtle"
-              onClick={toggleTheme}
-              type="button"
-            >
-              Theme
-            </button>
+            <div className="flex items-center justify-between gap-2">
+              <button
+                aria-label="Toggle light or dark theme"
+                className="shrink-0 rounded-md px-2 py-1 text-xs text-secondary hover:bg-subtle"
+                onClick={toggleTheme}
+                type="button"
+              >
+                Theme
+              </button>
+              <Link
+                className="whitespace-nowrap text-xs text-secondary hover:text-primary"
+                href="/settings"
+              >
+                Settings
+              </Link>
+              <button
+                className="whitespace-nowrap text-xs text-secondary hover:text-primary"
+                onClick={() => void signOut()}
+                type="button"
+              >
+                Sign Out
+              </button>
+            </div>
           </div>
-          <Link
-            className="block text-xs text-secondary hover:text-primary"
-            href="/settings"
-          >
-            Settings
-          </Link>
-          <button
-            className="w-full text-left text-xs text-secondary hover:text-primary"
-            onClick={() => void signOut()}
-            type="button"
-          >
-            Sign Out
-          </button>
         </div>
       </aside>
       <main className="min-h-screen md:pl-[220px]">{children}</main>

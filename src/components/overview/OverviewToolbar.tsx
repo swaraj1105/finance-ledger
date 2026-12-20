@@ -43,8 +43,11 @@ export function OverviewToolbar({
   }
 
   return (
-    <header className="flex h-14 items-center justify-between gap-3 overflow-x-auto border-b border-hairline bg-surface px-5 lg:px-8">
-      <div className="flex shrink-0 items-center gap-2">
+    <header
+      aria-label="Overview controls"
+      className="flex flex-wrap items-center justify-between gap-2 border-y border-hairline py-2"
+    >
+      <div className="flex flex-wrap items-center gap-2">
         <button
           aria-label="Previous month"
           className="flex size-8 items-center justify-center rounded-md border border-hairline text-secondary hover:bg-subtle"
@@ -66,7 +69,7 @@ export function OverviewToolbar({
         </button>
         <select
           aria-label="Filter by account"
-          className="ml-2 h-8 max-w-44 rounded-md border border-hairline bg-surface px-2 text-xs text-secondary"
+          className="h-8 max-w-44 rounded-md border border-hairline bg-surface px-2 text-xs text-secondary"
           onChange={(event) => navigate(month, event.target.value || null)}
           value={accountId ?? ""}
         >
@@ -77,11 +80,9 @@ export function OverviewToolbar({
             </option>
           ))}
         </select>
-        {reviewCount > 0 ? (
-          <span className="rounded-md border border-warning bg-warning-soft px-2 py-1 text-xs text-warning">
-            {reviewCount} to review
-          </span>
-        ) : null}
+        <span className="whitespace-nowrap rounded-md border border-warning bg-warning-soft px-2 py-1 text-xs text-warning">
+          {reviewCount} to review
+        </span>
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <button

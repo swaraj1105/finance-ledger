@@ -10,7 +10,6 @@ interface ReviewTransaction {
   merchant: string;
   date: string;
   amountMinor: string;
-  currency: string;
   categoryId: string | null;
 }
 
@@ -22,11 +21,13 @@ interface ReviewCategory {
 interface ReviewQueueProps {
   transactions: ReviewTransaction[];
   categories: ReviewCategory[];
+  currency: string;
 }
 
 export function ReviewQueue({
   transactions,
   categories,
+  currency,
 }: ReviewQueueProps) {
   const router = useRouter();
   const [selected, setSelected] = useState<Record<string, string>>({});
@@ -95,7 +96,7 @@ export function ReviewQueue({
               </div>
               <Money
                 amountMinor={BigInt(transaction.amountMinor)}
-                currency={transaction.currency}
+                currency={currency}
                 className="text-sm text-primary"
               />
               <select

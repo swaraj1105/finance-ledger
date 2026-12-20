@@ -89,6 +89,19 @@ export function formatMinor(
   return parts.map((part) => part.value).join("");
 }
 
+export function formatCompactCurrency(
+  amount: number,
+  currency = "INR",
+): string {
+  return new Intl.NumberFormat(currencyLocale(currency), {
+    style: "currency",
+    currency,
+    notation: "compact",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
 export function formatMinorDecimal(
   amountMinor: bigint,
   fractionDigits = 2,

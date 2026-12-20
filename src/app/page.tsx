@@ -156,6 +156,15 @@ async function Overview({ searchParams }: PageProps) {
     accountRows.some((account) => account.id === requestedAccount)
       ? requestedAccount
       : null;
+  const filteredAccounts = accountRows.filter(
+    (account) => !accountId || account.id === accountId,
+  );
+  const accountCurrency = filteredAccounts[0]?.currency;
+  const displayCurrency =
+    accountCurrency &&
+    filteredAccounts.every((account) => account.currency === accountCurrency)
+      ? accountCurrency
+      : defaultCurrency || "INR";
   const fromMonth = shiftMonth(month, -5);
   const accountFilter = accountId
     ? eq(transactions.accountId, accountId)
@@ -236,12 +245,8 @@ async function Overview({ searchParams }: PageProps) {
     (total, category) => total + category.spentMinor,
     0n,
   );
-  const liquidBalance = accountRows
-    .filter(
-      (account) =>
-        (!accountId || account.id === accountId) &&
-        ["checking", "savings", "cash"].includes(account.type),
-    )
+  const liquidBalance = filteredAccounts
+    .filter((account) => ["checking", "savings", "cash"].includes(account.type))
     .reduce((total, account) => total + account.currentBalanceMinor, 0n);
   const essentialBudgetRemaining = breakdown.reduce((total, item) => {
     const category = categoryRows.find((candidate) => candidate.id === item.categoryId);
@@ -318,7 +323,6 @@ async function Overview({ searchParams }: PageProps) {
         "Unknown merchant",
       date: transaction.postedDate ?? transaction.authorizedDate ?? "",
       amountMinor: transaction.amountMinor.toString(),
-      currency: transaction.currency,
       categoryId: transaction.categoryId,
     }));
 
@@ -360,12 +364,6 @@ async function Overview({ searchParams }: PageProps) {
         </div>
       ) : (
         <>
-          <OverviewToolbar
-            accountId={accountId}
-            accounts={accountRows.map(({ id, name }) => ({ id, name }))}
-            month={month}
-            reviewCount={pendingReviewRows.length}
-          />
           <div className="mx-auto max-w-[1280px] space-y-5 px-5 py-6 lg:px-8">
             <div>
               <h1 className="text-2xl font-semibold tracking-[-0.02em]">
@@ -375,6 +373,12 @@ async function Overview({ searchParams }: PageProps) {
                 A current view of your accounts and activity.
               </p>
             </div>
+            <OverviewToolbar
+              accountId={accountId}
+              accounts={accountRows.map(({ id, name }) => ({ id, name }))}
+              month={month}
+              reviewCount={pendingReviewRows.length}
+            />
             <section
               aria-label="Monthly financial summary"
               className="grid grid-cols-2 divide-x divide-y divide-hairline overflow-hidden rounded-lg border border-hairline bg-surface md:grid-cols-4 md:divide-y-0"
@@ -382,27 +386,31 @@ async function Overview({ searchParams }: PageProps) {
               <Metric
                 label="Net Cash Flow"
                 value={cashFlow.netMinor}
-                currency="USD"
+                currency={displayCurrency}
               />
               <Metric
                 label="Liquid Balance"
                 value={liquidBalance}
-                currency={accountRows[0]?.currency ?? "USD"}
+                currency={displayCurrency}
               />
               <Metric
                 label="Safe to Spend"
                 value={safeToSpend}
-                currency="USD"
+                currency={displayCurrency}
               />
               <Metric
                 label="Monthly Spend Pace"
                 value={spendPace}
-                currency="USD"
+                currency={displayCurrency}
               />
             </section>
             <div className="grid gap-5 lg:grid-cols-12">
               <div className="lg:col-span-7">
-                <OverviewCharts cashFlow={cashFlowChart} pacing={pacing} />
+                <OverviewCharts
+                  cashFlow={cashFlowChart}
+                  displayCurrency={displayCurrency}
+                  pacing={pacing}
+                />
               </div>
               <section className="rounded-lg border border-hairline bg-surface lg:col-span-5">
                 <div className="flex h-12 items-center justify-between border-b border-hairline px-4">
@@ -454,18 +462,21 @@ async function Overview({ searchParams }: PageProps) {
                               </span>
                               <Money
                                 amountMinor={category.spentMinor}
+                                currency={displayCurrency}
                                 className="text-secondary"
                               />
                             </span>
                             <span className="relative mt-2 block h-1.5 rounded-full bg-subtle">
                               <span
-                                className="absolute inset-y-0 left-0 rounded-full bg-accent"
+                                className={`absolute inset-y-0 left-0 rounded-full ${
+                                  category.overBudget ? "bg-warning" : "bg-accent"
+                                }`}
                                 style={{ width: `${spentWidth}%` }}
                               />
                               {budgetPosition !== null ? (
                                 <span
                                   aria-label="Monthly budget"
-                                  className="absolute -top-1 h-3 w-px bg-primary"
+                                  className="absolute -top-1 z-10 h-3 w-px bg-white"
                                   style={{ left: `${budgetPosition}%` }}
                                 />
                               ) : null}
@@ -473,7 +484,11 @@ async function Overview({ searchParams }: PageProps) {
                             {budget !== null ? (
                               <span className="mt-1 block text-right text-[11px] text-muted">
                                 Budget{" "}
-                                <Money amountMinor={budget} className="text-muted" />
+                                <Money
+                                  amountMinor={budget}
+                                  currency={displayCurrency}
+                                  className="text-muted"
+                                />
                               </span>
                             ) : null}
                           </a>
@@ -489,6 +504,7 @@ async function Overview({ searchParams }: PageProps) {
                 categories={categoryRows
                   .filter((category) => category.kind === "expense")
                   .map(({ id, name }) => ({ id, name }))}
+                currency={displayCurrency}
                 transactions={reviewTransactions}
               />
               <section className="rounded-lg border border-hairline bg-surface">
@@ -533,7 +549,7 @@ async function Overview({ searchParams }: PageProps) {
                           </span>
                           <Money
                             amountMinor={transaction.amountMinor}
-                            currency={transaction.currency}
+                            currency={displayCurrency}
                             className="text-sm text-primary"
                           />
                         </li>

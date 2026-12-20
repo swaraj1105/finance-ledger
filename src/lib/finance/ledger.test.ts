@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatCompactCurrency,
   formatMinorDecimal,
   formatMinor,
   parseDecimalToMinor,
@@ -58,6 +59,12 @@ describe("parseDecimalToMinor", () => {
     expect(stringifyBigInts({ balanceMinor: 9007199254740993n })).toBe(
       '{"balanceMinor":"9007199254740993"}',
     );
+  });
+
+  it("keeps compact currency labels distinct with fractional precision", () => {
+    expect(formatCompactCurrency(1700, "INR")).toBe("₹1.7K");
+    expect(formatCompactCurrency(2550, "INR")).toBe("₹2.55K");
+    expect(formatCompactCurrency(3000, "USD")).toBe("$3K");
   });
 });
 

@@ -13,8 +13,7 @@ import {
   YAxis,
 } from "recharts";
 import { ChartTooltip } from "@/components/ui/ChartTooltip";
-import { useDefaultCurrency } from "@/components/ui/Money";
-import { currencyLocale } from "@/lib/finance/currency";
+import { formatCompactCurrency } from "@/lib/finance/money";
 
 export interface PacingChartPoint {
   day: number;
@@ -32,18 +31,17 @@ export interface CashFlowChartPoint {
 interface OverviewChartsProps {
   pacing: PacingChartPoint[];
   cashFlow: CashFlowChartPoint[];
+  displayCurrency: string;
 }
 
-export function OverviewCharts({ pacing, cashFlow }: OverviewChartsProps) {
+export function OverviewCharts({
+  pacing,
+  cashFlow,
+  displayCurrency,
+}: OverviewChartsProps) {
   const [activeChart, setActiveChart] = useState<"pace" | "cash-flow">("pace");
-  const currency = useDefaultCurrency();
   const axisValue = (value: number) =>
-    new Intl.NumberFormat(currencyLocale(currency), {
-      style: "currency",
-      currency,
-      notation: "compact",
-      maximumFractionDigits: 0,
-    }).format(value);
+    formatCompactCurrency(value, displayCurrency);
 
   return (
     <section className="rounded-lg border border-hairline bg-surface">
@@ -91,13 +89,14 @@ export function OverviewCharts({ pacing, cashFlow }: OverviewChartsProps) {
                 tickFormatter={(value: number) => String(value)}
               />
               <YAxis
+                allowDecimals={false}
                 axisLine={false}
                 tick={{ fill: "var(--text-muted)", fontSize: 11 }}
                 tickFormatter={axisValue}
                 tickLine={false}
                 width={58}
               />
-              <Tooltip content={<ChartTooltip />} />
+              <Tooltip content={<ChartTooltip currency={displayCurrency} />} />
               <Line
                 dataKey="current"
                 dot={false}
@@ -136,13 +135,14 @@ export function OverviewCharts({ pacing, cashFlow }: OverviewChartsProps) {
                 tickLine={false}
               />
               <YAxis
+                allowDecimals={false}
                 axisLine={false}
                 tick={{ fill: "var(--text-muted)", fontSize: 11 }}
                 tickFormatter={axisValue}
                 tickLine={false}
                 width={58}
               />
-              <Tooltip content={<ChartTooltip />} />
+              <Tooltip content={<ChartTooltip currency={displayCurrency} />} />
               <Bar dataKey="income" fill="var(--positive)" name="Income" radius={[3, 3, 0, 0]} />
               <Bar dataKey="spending" fill="var(--accent-primary)" name="Spending" radius={[3, 3, 0, 0]} />
             </BarChart>
