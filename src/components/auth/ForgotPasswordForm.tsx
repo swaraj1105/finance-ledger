@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
+import { AuthShell } from "@/components/auth/AuthShell";
 
 export function ForgotPasswordForm({
   emailConfigured,
@@ -44,39 +45,31 @@ export function ForgotPasswordForm({
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-5 py-12">
-      <section className="w-full max-w-sm rounded-lg border border-hairline bg-surface p-7">
-        <Link className="text-sm text-secondary underline underline-offset-2" href="/login">Back to sign in</Link>
-        <h1 className="mt-7 text-xl font-semibold tracking-[-0.02em]">Forgot password</h1>
-        <p className="mt-2 text-sm text-secondary">Enter your account email to request a reset link.</p>
-        <form className="mt-6 space-y-4" onSubmit={(event) => void submit(event)}>
-          <label className="block space-y-1.5 text-sm text-secondary">
-            Email
-            <input
-              autoComplete="email"
-              className="h-10 w-full rounded-md border border-hairline bg-canvas px-3 text-primary outline-none"
-              onChange={(event) => setEmail(event.target.value)}
-              required
-              type="email"
-              value={email}
-            />
-          </label>
-          {!emailConfigured ? (
-            <p className="rounded-md border border-warning bg-warning-soft px-3 py-2 text-xs text-warning">
-              Password reset is temporarily unavailable. Please contact support for help signing in.
-            </p>
-          ) : null}
-          {errorMessage ? <p aria-live="polite" className="text-sm text-negative" role="alert">{errorMessage}</p> : null}
-          {message ? <p aria-live="polite" className="text-sm text-secondary" role="status">{message}</p> : null}
-          <button
-            className="h-10 w-full rounded-md bg-accent px-4 text-sm font-medium text-surface disabled:opacity-50"
-            disabled={isSubmitting || !emailConfigured}
-            type="submit"
-          >
-            {isSubmitting ? "Sending..." : "Send reset link"}
-          </button>
-        </form>
-      </section>
-    </main>
+    <AuthShell
+      footer={
+        <Link className="font-semibold text-primary underline decoration-signal decoration-2 underline-offset-4" href="/login">
+          Back to sign in
+        </Link>
+      }
+      intro="Enter your account email and we will send you a reset link."
+      title="Reset your password"
+    >
+      <form className="space-y-5" onSubmit={(event) => void submit(event)}>
+        <label className="block space-y-1.5 text-sm font-medium">
+          Email
+          <input autoComplete="email" className="field" onChange={(event) => setEmail(event.target.value)} required type="email" value={email} />
+        </label>
+        {!emailConfigured ? (
+          <p className="rounded-lg border border-warning bg-warning-soft px-3 py-2 text-sm text-warning">
+            Password reset is temporarily unavailable. Please contact support for help signing in.
+          </p>
+        ) : null}
+        {errorMessage ? <p aria-live="polite" className="rounded-lg border border-negative bg-negative-soft px-3 py-2 text-sm text-negative" role="alert">{errorMessage}</p> : null}
+        {message ? <p aria-live="polite" className="rounded-lg border border-positive bg-positive-soft px-3 py-2 text-sm text-positive" role="status">{message}</p> : null}
+        <button className="btn btn-primary w-full" disabled={isSubmitting || !emailConfigured} type="submit">
+          {isSubmitting ? "Sending..." : "Send reset link"}
+        </button>
+      </form>
+    </AuthShell>
   );
 }

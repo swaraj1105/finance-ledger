@@ -3,32 +3,39 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #FBFBFA;
+  --bg-canvas: #F2F4F7;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #F4F3F0;
-  --border-hairline: #E8E6E1;
-  --text-primary: #171716;
-  --text-secondary: #62605B;
-  --text-muted: #8C8982;
-  --accent-primary: #1E3A34;
-  --positive: #166534;
-  --positive-soft: #EDF7F0;
-  --negative: #991B1B;
-  --negative-soft: #FDF2F2;
-  --warning: #92400E;
-  --warning-soft: #FEF7EC;
+  --bg-subtle: #E9EDF3;
+  --border-hairline: #DCE1EA;
+  --text-primary: #0F1A2E;
+  --text-secondary: #4F5D75;
+  --text-muted: #6B788E;
+  --accent-primary: #14284B;
+  --signal: #F5B301;
+  --positive: #0E7A4B;
+  --positive-soft: #E6F4EC;
+  --negative: #B3261E;
+  --negative-soft: #FCEBEA;
+  --warning: #8A5A00;
+  --warning-soft: #FFF4DC;
   color-scheme: light;
 }
 
 .dark {
-  --bg-canvas: #111110;
-  --bg-surface: #181817;
-  --bg-subtle: #222220;
-  --border-hairline: #2D2C29;
-  --text-primary: #F5F4F0;
-  --text-secondary: #A8A49B;
-  --text-muted: #78746B;
-  --accent-primary: #6BA092;
+  --bg-canvas: #0A1120;
+  --bg-surface: #111A2D;
+  --bg-subtle: #1A2640;
+  --border-hairline: #26324D;
+  --text-primary: #EEF2F9;
+  --text-secondary: #A3AFC5;
+  --text-muted: #8591A8;
+  --accent-primary: #9DBBFF;
+  --positive: #4CC38A;
+  --positive-soft: #11261C;
+  --negative: #FF8A80;
+  --negative-soft: #2D1514;
+  --warning: #F5B301;
+  --warning-soft: #2A210A;
   color-scheme: dark;
 }
 
@@ -47,7 +54,9 @@
   --color-negative-soft: var(--negative-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-signal: var(--signal);
   --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-bricolage);
 }
 
 * {
@@ -65,13 +74,86 @@ body {
   font-family: var(--font-geist-sans), sans-serif;
 }
 
-button,
-input,
-select {
-  font: inherit;
+/* In the base layer so utilities such as text-xs still win on buttons and inputs. */
+@layer base {
+  button,
+  input,
+  select {
+    font: inherit;
+  }
 }
 
 ::selection {
-  background: var(--accent-primary);
-  color: var(--bg-surface);
+  background: var(--signal);
+  color: #0F1A2E;
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+/* Shared controls. Screens use these so the look changes in one place. */
+@layer components {
+  .field {
+    height: 2.75rem;
+    width: 100%;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-surface);
+    padding: 0 0.875rem;
+    color: var(--text-primary);
+    transition: border-color 120ms, box-shadow 120ms;
+  }
+  .field:hover {
+    border-color: var(--text-muted);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--accent-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 45%, transparent);
+  }
+  .btn {
+    display: inline-flex;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.5rem;
+    padding: 0 1.125rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: background-color 120ms, border-color 120ms, transform 80ms;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  .btn-primary {
+    background: var(--accent-primary);
+    color: var(--bg-surface);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent-primary) 88%, var(--text-primary));
+  }
+  .btn-quiet {
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+  }
+  .btn-quiet:hover:not(:disabled) {
+    background: var(--bg-subtle);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
+import { AuthShell } from "@/components/auth/AuthShell";
 
 export function ResetPasswordForm({ token }: { token: string }) {
   const router = useRouter();
@@ -36,57 +37,36 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
   if (!token) {
     return (
-      <main className="flex min-h-screen items-center justify-center px-5 py-12">
-        <section className="w-full max-w-sm rounded-lg border border-hairline bg-surface p-7">
-          <h1 className="text-xl font-semibold tracking-[-0.02em]">Reset password</h1>
-          <p className="mt-3 text-sm text-secondary">This reset link is missing or invalid.</p>
-          <Link className="mt-5 inline-block text-sm text-accent underline underline-offset-2" href="/forgot-password">
+      <AuthShell
+        footer={
+          <Link className="font-semibold text-primary underline decoration-signal decoration-2 underline-offset-4" href="/forgot-password">
             Request another link
           </Link>
-        </section>
-      </main>
+        }
+        intro="This reset link is missing or has expired."
+        title="Reset your password"
+      >
+        <span />
+      </AuthShell>
     );
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-5 py-12">
-      <section className="w-full max-w-sm rounded-lg border border-hairline bg-surface p-7">
-        <h1 className="text-xl font-semibold tracking-[-0.02em]">Reset password</h1>
-        <form className="mt-6 space-y-4" onSubmit={(event) => void submit(event)}>
-          <label className="block space-y-1.5 text-sm text-secondary">
-            New password
-            <input
-              autoComplete="new-password"
-              className="h-10 w-full rounded-md border border-hairline bg-canvas px-3 text-primary outline-none"
-              minLength={8}
-              onChange={(event) => setPassword(event.target.value)}
-              required
-              type="password"
-              value={password}
-            />
-          </label>
-          <label className="block space-y-1.5 text-sm text-secondary">
-            Confirm new password
-            <input
-              autoComplete="new-password"
-              className="h-10 w-full rounded-md border border-hairline bg-canvas px-3 text-primary outline-none"
-              minLength={8}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              required
-              type="password"
-              value={confirmPassword}
-            />
-          </label>
-          {errorMessage ? <p aria-live="polite" className="text-sm text-negative" role="alert">{errorMessage}</p> : null}
-          <button
-            className="h-10 w-full rounded-md bg-accent px-4 text-sm font-medium text-surface disabled:opacity-50"
-            disabled={isSubmitting}
-            type="submit"
-          >
-            {isSubmitting ? "Saving..." : "Reset password"}
-          </button>
-        </form>
-      </section>
-    </main>
+    <AuthShell intro="Choose a new password of at least 8 characters." title="Set a new password">
+      <form className="space-y-5" onSubmit={(event) => void submit(event)}>
+        <label className="block space-y-1.5 text-sm font-medium">
+          New password
+          <input autoComplete="new-password" className="field" minLength={8} onChange={(event) => setPassword(event.target.value)} required type="password" value={password} />
+        </label>
+        <label className="block space-y-1.5 text-sm font-medium">
+          Confirm new password
+          <input autoComplete="new-password" className="field" minLength={8} onChange={(event) => setConfirmPassword(event.target.value)} required type="password" value={confirmPassword} />
+        </label>
+        {errorMessage ? <p aria-live="polite" className="rounded-lg border border-negative bg-negative-soft px-3 py-2 text-sm text-negative" role="alert">{errorMessage}</p> : null}
+        <button className="btn btn-primary w-full" disabled={isSubmitting} type="submit">
+          {isSubmitting ? "Saving..." : "Save new password"}
+        </button>
+      </form>
+    </AuthShell>
   );
 }
